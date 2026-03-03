@@ -2,8 +2,21 @@ import { eq } from "drizzle-orm";
 
 import { db } from "@/lib/db/client";
 import { profiles, userProviderSettings } from "@/db/schema";
+import { debugLog } from "@/lib/debug-instrumentation";
 
 export async function getProfileByClerkUserId(clerkUserId: string) {
+  // #region agent log
+  debugLog({
+    runId: "run-1",
+    hypothesisId: "H4",
+    location: "lib/db/repositories/profiles.ts:getProfileByClerkUserId:start",
+    message: "Looking up profile by Clerk user id",
+    data: {
+      hasClerkUserId: Boolean(clerkUserId),
+    },
+  });
+  // #endregion
+
   const [profile] = await db
     .select()
     .from(profiles)
@@ -20,8 +33,28 @@ export async function upsertProfile(input: {
   homeLocation?: string | null;
 }) {
   const existing = await getProfileByClerkUserId(input.clerkUserId);
+  // #region agent log
+  debugLog({
+    runId: "run-1",
+    hypothesisId: "H4",
+    location: "lib/db/repositories/profiles.ts:upsertProfile:existing_check",
+    message: "Existing profile lookup completed",
+    data: {
+      foundExisting: Boolean(existing),
+    },
+  });
+  // #endregion
 
   if (!existing) {
+    // #region agent log
+    debugLog({
+      runId: "run-1",
+      hypothesisId: "H4",
+      location: "lib/db/repositories/profiles.ts:upsertProfile:create_profile",
+      message: "Creating new profile and provider settings",
+      data: {},
+    });
+    // #endregion
     const [created] = await db
       .insert(profiles)
       .values({

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { debugLog } from "@/lib/debug-instrumentation";
 import { AppError, createTraceId } from "@/lib/errors";
 import { logError, logInfo } from "@/lib/logging";
 import type { ApiErrorPayload } from "@/lib/types";
@@ -55,6 +56,23 @@ export async function withApi<T>(
       status: 500,
       traceId,
     });
+
+    // #region agent log
+    debugLog({
+      runId: "run-1",
+      hypothesisId: "H5",
+      location: "lib/http.ts:withApi:unknown_error",
+      message: "Unhandled error reached API boundary",
+      data: {
+        errorName: error instanceof Error ? error.name : typeof error,
+        errorMessage: error instanceof Error ? error.message : String(error),
+        errorStackTop:
+          error instanceof Error && error.stack
+            ? error.stack.split("\n").slice(0, 2).join(" | ")
+            : null,
+      },
+    });
+    // #endregion
 
     logError("api_error", {
       traceId,
